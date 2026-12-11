@@ -195,7 +195,7 @@ The app is a single Node service. A `render.yaml` is included.
 - Routing uses a fixed 60/40 easy/hard split. It is a model, not a measurement of your traffic.
 - The daily LLM cap is enforced per process. A horizontally scaled deployment would need Redis/Postgres for a shared counter.
 - The local JSONL store is for development. Production leads belong in Supabase.
-- Report URLs contain the workload, encoded in the fragment-like `?d=` parameter. They do not contain email, company or any lead data. Anyone with the link can read the workload.
+- Report URLs contain the workload, encoded in the `?d=` query parameter. They do not contain email, company or any lead data. Anyone with the link can read the workload.
 - No customer interviews are included yet. [CUSTOMER_CONVERSATIONS.md](CUSTOMER_CONVERSATIONS.md) is a template, not fiction.
 
 ---
