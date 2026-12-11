@@ -52,7 +52,7 @@ export function spendToday() {
 }
 
 export function reserveBudget(estimateUsd) {
-  chain = chain.then(async () => {
+  const task = chain.then(async () => {
     await load();
     if (state.date !== today()) {
       state = { date: today(), usd: 0 };
@@ -65,14 +65,18 @@ export function reserveBudget(estimateUsd) {
     state.usd = Math.round((state.usd + estimateUsd) * 1e8) / 1e8;
     await save();
   });
-  return chain;
+  // Keep the serial chain usable after a rejected reservation. Without this,
+  // one budget rejection would poison every later request in the process.
+  chain = task.catch(() => {});
+  return task;
 }
 
 export async function settleBudget(estimateUsd, actualUsd) {
   const delta = actualUsd - estimateUsd;
-  chain = chain.then(async () => {
+  const task = chain.then(async () => {
     state.usd = Math.max(0, Math.round((state.usd + delta) * 1e8) / 1e8);
     await save();
   });
-  await chain;
+  chain = task.catch(() => {});
+  await task;
 }

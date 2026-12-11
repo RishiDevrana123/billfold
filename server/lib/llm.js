@@ -161,6 +161,9 @@ export async function extractWorkload(description) {
   const json = await response.json().catch(() => null);
   const content = json?.choices?.[0]?.message?.content;
   if (typeof content !== "string") {
+    // The provider may still have billed the call. Keep the reservation rather
+    // than pretending it was free.
+    await settleBudget(estimate, estimate).catch(() => {});
     throw new IntakeError("AI intake returned an empty response. Use the manual form below.", {
       status: 502,
       code: "AI_EMPTY",

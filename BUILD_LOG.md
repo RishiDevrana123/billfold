@@ -12,7 +12,7 @@
 
 **Session:** full first build, research → architecture → engine → API → UI → tests → docs
 **Time:** roughly 08:00–17:30
-**Commit:** add the real commit hash/URL when the repo is committed
+**Commit:** `41d168a` — “Build Billfold LLM cost optimizer” (11 Dec 2026)
 
 ### Goal
 
@@ -81,7 +81,6 @@ Lighthouse (mobile, local production build) → 99 / 100 / 100 / 100
 - A Lighthouse re-run from the deployed URL (the local mobile audit passed at 99/100/100/100).
 - Real customer conversations.
 - Five more genuinely worked days, with commits, to meet the brief's history requirement.
-- A real commit for this session.
 
 ### Next session
 

@@ -35,7 +35,7 @@ The four discount levers sum exactly to `current cost − optimised cost`. A tes
 | Results page | Headline annual/monthly numbers, per-line breakdown, top-3 model options, lever chart, Meterline upsell, honest low-savings case |
 | Lead capture | Real Express endpoint, Supabase/Postgres in production with local JSONL fallback, transactional email through Resend, honeypot + rate limits + input validation |
 | Public report | Stateless shareable URL (`/r/:id?d=…`), server-injected Open Graph/Twitter cards, dynamic 1200×630 PNG through Satori |
-| Automated tests | 27 tests in `tests/`; 5+ cover the cost engine including the no-double-count invariant; 2+ cover LLM output validation |
+| Automated tests | 27 tests in `tests/`; 13 cover the cost engine including the no-double-count invariant; 5 cover LLM output validation |
 | CI | `.github/workflows/ci.yml` runs lint, JSDoc type-check, tests and a production build |
 | Lighthouse | Local mobile audit: 99 Performance, 100 Accessibility, 100 Best Practices, 100 SEO. Deployed re-run still required; see [TESTS.md](TESTS.md#lighthouse) |
 
