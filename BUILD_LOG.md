@@ -72,6 +72,7 @@ GET /api/health    → ok, ai=fallback, storage=local-jsonl
 GET /api/og        → 200 image/png, 38 KB
 GET /r/:id?d=…     → 200, report-specific og:title and og:image
 POST /api/leads    → 201, JSONL row written, emailSent=false without key
+Browser flow       → landing sample link → 3-line report; fallback intake → review → apply → calculate → 2-line report
 Lighthouse (mobile, local production build) → 99 / 100 / 100 / 100 on landing, analyzer and report
 ```
 

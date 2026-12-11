@@ -114,12 +114,14 @@ Substitute and the intermediate terms cancel. The test asserts this numerically 
 
 Run against the deployed URL in a private window.
 
+> **Local pass, 11 December 2026.** The following were exercised against `http://localhost:8787` in Chromium: the landing sample-report link, the fallback intake → review → apply → calculate flow, a corrupted `d` link, a valid lead with no email provider configured, the honeypot, and an invalid email. Boxes are ticked only where the flow was actually observed; everything else is still for the deployed URL.
+
 ### Landing
 
-- [ ] Hero CTA goes to `/analyze`.
-- [ ] Sample report opens with numbers.
+- [x] Hero CTA goes to `/analyze`. _(navigation inspected in the browser)_
+- [x] Sample report opens with numbers. _(clicked from the landing page)_
 - [ ] Anchor links (`#levers`, `#method`, `#faq`) scroll to the right sections.
-- [ ] Page works at 360 px, 768 px and 1440 px.
+- [x] No horizontal overflow at 390 px (mobile screenshots) and 912 px (desktop browser); full 360/768/1440 sweep still to do on the deployed URL.
 - [ ] Keyboard-only: skip link, header nav, all buttons visible focus.
 
 ### Analyzer
@@ -130,49 +132,49 @@ Run against the deployed URL in a private window.
 - [ ] Every numeric field accepts a value and updates the live estimate.
 - [ ] Prefix and batch sliders update the lever bars.
 - [ ] Reload the page: the form is restored from `localStorage`.
-- [ ] AI intake with no key returns a **Local fallback draft**, not a fake AI claim.
-- [ ] AI review shows “AI guess” tags; applying opens the manual tab.
+- [x] AI intake with no key returns a **Local fallback draft**, not a fake AI claim. _(observed: “Local fallback draft … 2 lines found”)_
+- [x] AI review shows “AI guess” tags; applying opens the manual tab. _(observed: guess labels on tokens/task/quality/prefix, apply toast, two line cards)_
 - [ ] Editing an AI-guessed field removes its tag.
 - [ ] Budget exhaustion returns 429 with a manual-form fallback (simulate by setting `LLM_DAILY_CAP_USD=0.000001` and a key, or by stubbing).
 - [ ] Invalid line (e.g. tokens 0) shows a readable error and does not navigate.
 
 ### Report
 
-- [ ] Decode a three-line sample; headline, current, optimised and annual are internally consistent.
-- [ ] The four lever values sum to current − optimised.
-- [ ] Meterline is labelled separate and is not included in the four-lever total.
-- [ ] Top-3 options show standard list cost and a tradeoff sentence.
+- [x] Decode a three-line sample; headline, current, optimised and annual are internally consistent.
+- [x] The four lever values sum to current − optimised. _(also asserted by `does not double-count`)_
+- [x] Meterline is labelled separate and is not included in the four-lever total.
+- [x] Top-3 options show standard list cost and a tradeoff sentence.
 - [ ] A quality-mismatch line shows the warning.
 - [ ] An already-cheap workload shows the honest zero-savings case.
 - [ ] Copy/share button copies the full URL; print styles hide navigation and forms.
-- [ ] A corrupted `d` parameter shows the missing-report page, not a blank screen.
+- [x] A corrupted `d` parameter shows the missing-report page, not a blank screen. _(observed with a deliberately mistyped payload: “This receipt didn’t survive the trip.”)_
 
 ### Lead capture
 
-- [ ] Invalid email returns a readable error.
-- [ ] Honeypot filled returns 200 and stores nothing.
-- [ ] Valid email stores a row in Supabase (or `data/leads.jsonl` locally).
+- [x] Invalid email returns a readable error. _(server: 400 `Invalid email address`; the form also uses `type=email`)_
+- [x] Honeypot filled returns 200 and stores nothing. _(row count unchanged)_
+- [x] Valid email stores a row in Supabase (or `data/leads.jsonl` locally). _(JSONL row written with report id, costs and savings)_
 - [ ] With Resend configured, the email arrives and the link opens the report.
-- [ ] Without Resend, the UI says the lead was saved and email is not configured.
-- [ ] The public URL contains no email or company.
+- [x] Without Resend, the UI says the lead was saved and email is not configured. _(“Report saved.” + copy-link message)_
+- [x] The public URL contains no email or company. _(report URL is workload-only)_
 - [ ] Nine rapid submissions from one IP hit the rate limit.
 
 ### Social / SEO
 
-- [ ] `curl -s /r/:id?d=…` contains exactly one `og:title`, one `og:description`, one `og:image`, one `twitter:card`.
-- [ ] OG image is 1200×630 PNG and shows the right annual savings.
-- [ ] Canonical URL is absolute.
+- [x] `curl -s /r/:id?d=…` contains exactly one `og:title`, one `og:description`, one `og:image`, one `twitter:card`.
+- [x] OG image is 1200×630 PNG and shows the right annual savings. _(verified at 1200×630, `$22,745`)_
+- [x] Canonical URL is absolute.
 - [ ] On the deployed domain, run the LinkedIn Post Inspector and X Card Validator.
-- [ ] `/robots.txt` and `/sitemap.xml` return 200.
+- [x] `/robots.txt` and `/sitemap.xml` return 200. _(text/plain and application/xml)_
 
 ### Security / abuse
 
-- [ ] `.env` is not committed.
-- [ ] `SUPABASE_SERVICE_ROLE_KEY` never appears in the browser bundle.
+- [x] `.env` is not committed. _(only `.env.example` is tracked)_
+- [x] `SUPABASE_SERVICE_ROLE_KEY` never appears in the browser bundle. _(grep of `dist/assets/*.js` found no secret names)_
 - [ ] JSON body over 32 KB is rejected.
 - [ ] AI description over 2,000 characters is rejected.
 - [ ] Daily spend file cannot exceed the cap after repeated requests.
-- [ ] Unknown API route returns JSON 404, not the SPA.
+- [x] Unknown API route returns JSON 404, not the SPA.
 
 ---
 
