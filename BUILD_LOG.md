@@ -74,11 +74,12 @@ GET /r/:id?d=…     → 200, report-specific og:title and og:image
 POST /api/leads    → 201, JSONL row written, emailSent=false without key
 Browser flow       → landing sample link → 3-line report; fallback intake → review → apply → calculate → 2-line report
 Lighthouse (mobile, local production build) → 99 / 100 / 100 / 100 on landing, analyzer and report
+git push           → github.com/RishiDevrana123/billfold, branch main
 ```
 
 ### What is still missing
 
-- Deployed URL and public GitHub repo (deliberately not invented).
+- Deployed URL (the GitHub repository is live at <https://github.com/RishiDevrana123/billfold>).
 - A Lighthouse re-run from the deployed URL (the local mobile audit passed at 99/100/100/100).
 - Real customer conversations.
 - Five more genuinely worked days, with commits, to meet the brief's history requirement.

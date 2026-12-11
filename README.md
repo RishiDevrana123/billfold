@@ -5,7 +5,7 @@
 Billfold is a free LLM cost optimizer built for the Meterline Web Development Intern assignment. You describe a workload in plain English or enter the numbers manually. Billfold finds the cheapest model that still clears the quality bar you choose, then applies caching, batch pricing, smart routing and committed capacity **once each, in a fixed order** — so the savings are defensible rather than stacked.
 
 Live app: **add your deployed URL before submitting** (see [Deployment](#deployment)).
-Repository: **add your public GitHub URL before submitting**.
+Repository: <https://github.com/RishiDevrana123/billfold>
 
 ![Billfold landing page](docs/screenshots/landing.png)
 
@@ -184,7 +184,7 @@ The app is a single Node service. A `render.yaml` is included.
 7. If using Supabase, run `supabase/schema.sql` first.
 8. Open the deployed URL, run a report, copy the share link, and verify the OG preview in a social-card debugger.
 
-**Before submission, add the live URL and public GitHub URL at the top of this file.** They are intentionally left blank rather than invented.
+**Before submission, add the live URL at the top of this file.** The repository URL is already set; the deployed URL is still intentionally blank rather than invented.
 
 ---
 
