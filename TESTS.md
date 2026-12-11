@@ -1,0 +1,241 @@
+# TESTS
+
+## How to run
+
+```bash
+npm test          # 27 tests, Vitest
+npm run lint      # ESLint + React hooks rules
+npm run typecheck # JSDoc/checkJs over shared/ and tests/
+npm run build     # production build
+npm run check     # lint + typecheck + tests
+```
+
+CI runs all four on every push and pull request: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+
+---
+
+## Summary
+
+| Suite | File | Tests | Covers |
+| --- | --- | --- | --- |
+| Cost primitives | `tests/engine.test.js` | 4 | standard/cached/batch unit maths, missing cache rate, batch blending |
+| Lever waterfall | `tests/engine.test.js` | 9 | no double-counting, cache-on-recommended, zero prefix/batch, routing rules, quality floors, efficient case, annual/Meterline aggregation |
+| LLM output validation | `tests/schema.test.js` | 5 | valid payload, unknown model, provider mismatch, ranges, enums, extra keys |
+| Workload, lead and URL schemas | `tests/schema.test.js` | 5 | form line parsing, lead email/honeypot, Base64URL round-trip, privacy, malformed link |
+| Labelled fallback intake | `tests/heuristic.test.js` | 4 | workload splitting, token extraction, readable labels, five-line cap |
+| **Total** | | **27** | |
+
+The brief's minimums:
+
+- **8+ automated tests total** → 27.
+- **5+ cost-engine tests** → 13.
+- **At least one proving levers are not double-counted** → `does not double-count: the four levers sum to current − optimised`.
+- **2+ LLM-output validation tests** → 5.
+
+---
+
+## Cost primitives
+
+| Test | What it proves |
+| --- | --- |
+| `calculates standard monthly cost from per-token prices` | 100k requests × (1,000 × $8 + 200 × $40) / 1M = $1,600. The basic unit maths is correct. |
+| `only bills the repeated prefix at the cached rate` | With a 60% prefix, 400 fresh tokens are full price, 600 are cached, 200 output are full price. Cached unit is lower than standard. |
+| `does not invent caching on a model with no cached-input price` | Ministral 3 3B has no published cache rate; cached unit equals standard unit. |
+| `applies batch pricing only to the eligible share` | Batch unit is lower than cached, and the blended calculation matches the explicit 60/40 formula. |
+
+## Lever waterfall
+
+| Test | What it proves |
+| --- | --- |
+| `does not double-count: the four levers sum to current − optimised` | The core invariant, checked for every sample line. Also asserts non-negative optimised cost. |
+| `applies cache savings on the recommended model, not the current one` | Caching is calculated after the downgrade. The expected cache delta uses the recommended model. |
+| `gives zero caching savings when there is no repeated prefix` | Prefix 0 → cache lever 0. |
+| `gives zero batch savings when no traffic can wait` | Batch 0 → batch lever 0. |
+| `never routes frontier work` | Frontier quality → routing lever 0 and `route === null`. |
+| `does not route code or agentic work` | Code and agentic tasks never route, even at `cheapest` quality. |
+| `recommends a model that actually clears the quality tier` | Recommended model tier ≥ required tier for frontier, good and cheapest/rag. |
+| `does not invent savings when the user is already efficient` | A cheap classification workload already on the cheapest model returns <$1 saving and optimised ≈ current. |
+| `aggregates annual savings and keeps Meterline's discount separate` | Annual = monthly × 12; Meterline = 20% of optimised; all-in annual adds both; Meterline is not inside the levers. |
+
+## LLM output validation
+
+| Test | What it proves |
+| --- | --- |
+| `accepts a valid structured intake payload and adds form ids` | Happy path; form ids are generated; `inferred[]` survives. |
+| `rejects an unknown model instead of trusting the LLM` | A hallucinated model id is a hard error. |
+| `rejects a provider/model mismatch and out-of-range values` | Provider must own the model; `prefixPct: 140` fails. |
+| `rejects missing fields and invalid task/quality enums` | Missing output tokens, invented task and invented quality all fail. |
+| `rejects extra top-level keys from a prompt-injected response` | A response containing `systemPrompt` is rejected by the strict schema. |
+
+## Workload, lead and URL schemas
+
+| Test | What it proves |
+| --- | --- |
+| `validates a manual form line and supplies an id` | The form path shares the model/range rules. |
+| `rejects a lead without a valid email or with a filled honeypot` | Email format is enforced; a filled hidden field fails validation. |
+| `round-trips the workload and strips anything that is not workload data` | URL decode returns the same model; encoded string does not contain `email` or `company`. |
+| `rejects a malformed link instead of crashing the page` | Bad Base64/JSON throws a friendly error that the page renders as a missing report. |
+| `builds a unique path and a readable id` | Report ids are long enough; path format is `/r/:id?d=…`. |
+
+## Labelled fallback intake
+
+| Test | What it proves |
+| --- | --- |
+| `splits two workloads without cutting a sentence at 'input and output'` | The keyword parser does not mistake “2,200 input and 350 output tokens” for two workloads. |
+| `reads input and output token counts rather than using task defaults` | Explicit token counts are extracted and are not marked inferred. |
+| `builds readable labels at a word boundary and marks guesses as inferred` | Labels are truncated on a space, not mid-word, and guesses carry `inferred[]`. |
+| `caps a rambling description at five lines` | The fallback obeys the same five-line ceiling as the LLM schema. |
+
+---
+
+## Engine invariant, in plain English
+
+For every line:
+
+```text
+savings = downgrade + caching + batch + routing
+optimized = current − savings
+```
+
+Because each lever is computed on the previous lever's result:
+
+```text
+downgrade = current − recommendedList
+caching   = recommendedList − recommendedCached
+batch     = recommendedCached − blendedCachedBatch
+routing   = blendedCachedBatch − routed
+```
+
+Substitute and the intermediate terms cancel. The test asserts this numerically for all sample lines with a tolerance of `1e-6`.
+
+---
+
+## Manual QA checklist
+
+Run against the deployed URL in a private window.
+
+### Landing
+
+- [ ] Hero CTA goes to `/analyze`.
+- [ ] Sample report opens with numbers.
+- [ ] Anchor links (`#levers`, `#method`, `#faq`) scroll to the right sections.
+- [ ] Page works at 360 px, 768 px and 1440 px.
+- [ ] Keyboard-only: skip link, header nav, all buttons visible focus.
+
+### Analyzer
+
+- [ ] Manual form loads with one line.
+- [ ] Add/duplicate/remove works; cannot exceed 8 lines; cannot remove the last line.
+- [ ] Provider change resets to a model owned by that provider.
+- [ ] Every numeric field accepts a value and updates the live estimate.
+- [ ] Prefix and batch sliders update the lever bars.
+- [ ] Reload the page: the form is restored from `localStorage`.
+- [ ] AI intake with no key returns a **Local fallback draft**, not a fake AI claim.
+- [ ] AI review shows “AI guess” tags; applying opens the manual tab.
+- [ ] Editing an AI-guessed field removes its tag.
+- [ ] Budget exhaustion returns 429 with a manual-form fallback (simulate by setting `LLM_DAILY_CAP_USD=0.000001` and a key, or by stubbing).
+- [ ] Invalid line (e.g. tokens 0) shows a readable error and does not navigate.
+
+### Report
+
+- [ ] Decode a three-line sample; headline, current, optimised and annual are internally consistent.
+- [ ] The four lever values sum to current − optimised.
+- [ ] Meterline is labelled separate and is not included in the four-lever total.
+- [ ] Top-3 options show standard list cost and a tradeoff sentence.
+- [ ] A quality-mismatch line shows the warning.
+- [ ] An already-cheap workload shows the honest zero-savings case.
+- [ ] Copy/share button copies the full URL; print styles hide navigation and forms.
+- [ ] A corrupted `d` parameter shows the missing-report page, not a blank screen.
+
+### Lead capture
+
+- [ ] Invalid email returns a readable error.
+- [ ] Honeypot filled returns 200 and stores nothing.
+- [ ] Valid email stores a row in Supabase (or `data/leads.jsonl` locally).
+- [ ] With Resend configured, the email arrives and the link opens the report.
+- [ ] Without Resend, the UI says the lead was saved and email is not configured.
+- [ ] The public URL contains no email or company.
+- [ ] Nine rapid submissions from one IP hit the rate limit.
+
+### Social / SEO
+
+- [ ] `curl -s /r/:id?d=…` contains exactly one `og:title`, one `og:description`, one `og:image`, one `twitter:card`.
+- [ ] OG image is 1200×630 PNG and shows the right annual savings.
+- [ ] Canonical URL is absolute.
+- [ ] On the deployed domain, run the LinkedIn Post Inspector and X Card Validator.
+- [ ] `/robots.txt` and `/sitemap.xml` return 200.
+
+### Security / abuse
+
+- [ ] `.env` is not committed.
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` never appears in the browser bundle.
+- [ ] JSON body over 32 KB is rejected.
+- [ ] AI description over 2,000 characters is rejected.
+- [ ] Daily spend file cannot exceed the cap after repeated requests.
+- [ ] Unknown API route returns JSON 404, not the SPA.
+
+---
+
+## Lighthouse
+
+Run on **11 December 2026** against the local production build (`npm run build && npm start`) on `http://localhost:8787/`, using Lighthouse 12 with mobile form factor and mobile screen emulation.
+
+| Category | Target | Local result |
+| --- | --- | --- |
+| Performance | ≥ 85 | **99** |
+| Accessibility | ≥ 90 | **100** |
+| Best Practices | ≥ 90 | **100** |
+| SEO | (not required) | **100** |
+
+A deployed re-run is still required, because network latency and host cold starts can lower Performance. Record the deployed numbers here and in `BUILD_LOG.md` before submitting.
+
+Command:
+
+```bash
+npx lighthouse https://YOUR-DEPLOYED-URL \
+  --only-categories=performance,accessibility,best-practices,seo \
+  --form-factor=mobile \
+  --screenEmulation.mobile \
+  --output=html \
+  --output-path=./lighthouse.html
+```
+
+Local command (what produced the numbers above):
+
+```bash
+npx lighthouse http://localhost:8787/ \
+  --only-categories=performance,accessibility,best-practices,seo \
+  --form-factor=mobile \
+  --screenEmulation.mobile \
+  --output=json \
+  --output-path="$TEMP/lh-billfold.json" \
+  --chrome-flags="--headless=new --no-sandbox --disable-gpu"
+```
+
+The in-app browser audit also reported accessibility, best practices and SEO at 100. It flagged a `label-content-name-mismatch` on the logo link, which was fixed by making the accessible name include the visible word `billfold`.
+
+If Performance is below 85, the first suspects are:
+
+1. The 418 KB JS bundle (126 KB gzip). Code-split the report page and landing page with `React.lazy`.
+2. Render cold start / free-tier network. Measure warm runs.
+3. Font loading — the app currently uses system fonts, not the TTF files, so this should not be an issue.
+4. Images — only the SVG favicon; screenshots are documentation only.
+
+If Accessibility is below 90:
+
+1. Re-check contrast on `.pill-outline` and any muted mono text.
+2. Verify every range input has an accessible name.
+3. Confirm the details/summary FAQ is keyboard operable.
+4. Check heading order on the report page.
+
+---
+
+## What is not tested automatically
+
+- React component rendering (no jsdom/RTL). The engine and schemas carry the correctness risk.
+- Real provider API calls (would require paid keys and would make CI flaky).
+- Supabase and Resend integrations (exercised manually, with local fallback in CI).
+- Visual regression.
+- Load testing.
+
+These are deliberate omissions for a one-day assignment. They are listed so they are not mistaken for coverage.
