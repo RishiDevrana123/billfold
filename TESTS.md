@@ -178,14 +178,15 @@ Run against the deployed URL in a private window.
 
 ## Lighthouse
 
-Run on **11 December 2026** against the local production build (`npm run build && npm start`) on `http://localhost:8787/`, using Lighthouse 12 with mobile form factor and mobile screen emulation.
+Run on **11 December 2026** against the local production build (`npm run build && npm start`) on `http://localhost:8787/`, using Lighthouse 12 with mobile form factor and mobile screen emulation. All three public routes were audited.
 
-| Category | Target | Local result |
-| --- | --- | --- |
-| Performance | ≥ 85 | **99** |
-| Accessibility | ≥ 90 | **100** |
-| Best Practices | ≥ 90 | **100** |
-| SEO | (not required) | **100** |
+| Route | Performance | Accessibility | Best Practices | SEO |
+| --- | --- | --- | --- | --- |
+| `/` (landing) | **99** | **100** | **100** | **100** |
+| `/analyze` | **99** | **100** | **100** | **100** |
+| `/r/:id?d=…` (report) | **99** | **100** | **100** | **100** |
+
+Targets: Performance ≥ 85, Accessibility ≥ 90, Best Practices ≥ 90. All pass with margin.
 
 A deployed re-run is still required, because network latency and host cold starts can lower Performance. Record the deployed numbers here and in `BUILD_LOG.md` before submitting.
 
@@ -200,7 +201,7 @@ npx lighthouse https://YOUR-DEPLOYED-URL \
   --output-path=./lighthouse.html
 ```
 
-Local command (what produced the numbers above):
+Local command (run once per route, changing the URL):
 
 ```bash
 npx lighthouse http://localhost:8787/ \
@@ -208,11 +209,18 @@ npx lighthouse http://localhost:8787/ \
   --form-factor=mobile \
   --screenEmulation.mobile \
   --output=json \
-  --output-path="$TEMP/lh-billfold.json" \
+  --output-path="$TEMP/lh-landing.json" \
   --chrome-flags="--headless=new --no-sandbox --disable-gpu"
 ```
 
-The in-app browser audit also reported accessibility, best practices and SEO at 100. It flagged a `label-content-name-mismatch` on the logo link, which was fixed by making the accessible name include the visible word `billfold`.
+### Issues found and fixed during the audit
+
+| Issue | Fix |
+| --- | --- |
+| Logo link failed `label-content-name-mismatch` | The decorative mark is now rendered with CSS `::before` rather than DOM text, so the link's visible text (`billfold`) is contained in its accessible name. |
+| `.field-hint` failed contrast on `/analyze` (4.01:1) | Switched small hints to `--muted` (#5e6157). |
+| `.lever-share` and `.optional` failed contrast on the report (4.01:1) | Darkened `--muted-2` from #7c7f73 to #6a6d61 (≈5.2:1). |
+| Tier pill inherited the dark dot background (`tier-frontier`) and became dark-on-dark (2.97:1) | `.tier-pill` now forces a transparent background and keeps the border. |
 
 If Performance is below 85, the first suspects are:
 

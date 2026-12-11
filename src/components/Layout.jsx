@@ -3,9 +3,7 @@ import { Link } from "react-router-dom";
 export function Logo({ compact: isCompact = false }) {
   return (
     <Link className="logo" to="/" aria-label="billfold — home">
-      <span className="logo-mark" aria-hidden="true">
-        b
-      </span>
+      <span className="logo-mark" aria-hidden="true" />
       {!isCompact && <span className="logo-word">billfold</span>}
     </Link>
   );
