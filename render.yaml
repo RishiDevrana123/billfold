@@ -4,7 +4,8 @@ services:
     runtime: node
     # Free is enough to demo. Switch to `starter` if you want no cold starts.
     plan: free
-    buildCommand: npm ci && npm run build
+    # NODE_ENV=production makes npm skip devDependencies, but vite is a devDependency.
+    buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true

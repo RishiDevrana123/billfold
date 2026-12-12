@@ -177,7 +177,7 @@ The app is a single Node service. A `render.yaml` is included.
 
 1. Push the repo to GitHub.
 2. Create a Render Web Service from the repo.
-3. Build command: `npm ci && npm run build`
+3. Build command: `npm ci --include=dev && npm run build` (the `--include=dev` is required because `NODE_ENV=production` would otherwise skip Vite)
 4. Start command: `npm start`
 5. Health check: `/api/health`
 6. Set `NODE_ENV=production`, `APP_URL=https://your-service.onrender.com`, `IP_HASH_SALT=<random>`, and optionally the OpenAI/Supabase/Resend keys.
