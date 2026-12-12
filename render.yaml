@@ -15,7 +15,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: APP_URL
-        sync: false
+        value: https://billfold-5lop.onrender.com
       - key: IP_HASH_SALT
         generateValue: true
       - key: LLM_DAILY_CAP_USD
