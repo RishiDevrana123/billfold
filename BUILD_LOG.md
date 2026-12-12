@@ -2,13 +2,13 @@
 
 > **Read this first — honesty note.**
 >
-> The complete application was built in one real engineering session on **11 December 2026**. The brief asks for six dated entries and commits on at least five distinct calendar days. Those cannot be manufactured in one day without lying about the history. Entry 1 below is the real session. Entries 2–6 are structured placeholders to be completed on the days the builder actually continues the work. Do not backdate them. Do not submit this file with the placeholders still marked `TODO`.
+> The application was built in one real engineering session on **11 December 2026**, then deployed and performance-hardened in a second real session on **12 December 2026**. The brief asks for six dated entries and commits on at least five distinct calendar days. Those cannot be manufactured in two days without lying about the history. Entries 1 and 2 below are real. Entries 3–6 are structured placeholders to be completed on the days the builder actually continues the work. Do not backdate them. Do not submit this file with the placeholders still marked `TODO`.
 >
 > This is the tradeoff I chose: a truthful build log with a visible gap, rather than a polished fiction that would fail the brief's own “no invented interviews” standard.
 
 ---
 
-## Entry 1 — Thursday 11 December 2026
+## Entry 1 — Friday 11 December 2026
 
 **Session:** full first build, research → architecture → engine → API → UI → tests → docs
 **Time:** roughly 08:00–17:30
@@ -79,8 +79,8 @@ git push           → github.com/RishiDevrana123/billfold, branch main
 
 ### What is still missing
 
-- Deployed URL (the GitHub repository is live at <https://github.com/RishiDevrana123/billfold>).
-- A Lighthouse re-run from the deployed URL (the local mobile audit passed at 99/100/100/100).
+- Deployed URL (resolved in Entry 2).
+- A Lighthouse re-run from the deployed URL (the local mobile audit passed at 99/100/100/100 at the time).
 - Real customer conversations.
 - Five more genuinely worked days, with commits, to meet the brief's history requirement.
 
@@ -93,32 +93,54 @@ git push           → github.com/RishiDevrana123/billfold, branch main
 
 ---
 
-## Entry 2 — TODO: add the real date
+## Entry 2 — Saturday 12 December 2026
 
-> Fill this in after a real session. Suggested headings below. Delete the TODOs.
-
-**Session:**
-**Commit:**
+**Session:** deploy to Render, verify the live app, fix the deployed performance
+**Time:** roughly 11:30–12:15 IST (UTC+5:30)
+**Commits:** `38a9a61` (devDependencies for builds), `6ac44e6` (canonical origin), `fd8f722` (report bundle split)
 
 ### Goal
 
-TBD
+Turn the local build into the submitted artefact: a public GitHub repository, a reachable deployed URL, and Lighthouse mobile scores above the brief's thresholds on the real host rather than only on localhost.
 
 ### What I did
 
-- TBD
+- Created a Render Blueprint from `RishiDevrana123/billfold` on the free plan.
+- First deploy failed with exit status 127. The cause was `NODE_ENV=production` making `npm ci` skip devDependencies, so Vite was missing. Changed the build command to `npm ci --include=dev && npm run build`.
+- Set `APP_URL=https://billfold-5lop.onrender.com` in `render.yaml` so canonical links, `og:url` and the OG image URL use the deployed origin.
+- Verified `/api/health`, `/`, a real three-line sample report, server-injected OG/Twitter tags, the 1200×630 PNG, and `POST /api/leads` against the deployed instance.
+- The first deployed report audit scored 84 Performance: one 614 ms long task on a free-tier vCPU. The network was not the bottleneck (TTFB ~280 ms). Removed Zod from the share-link path with a small dependency-free `shared/report-schema.js`, and lazy-loaded the analyzer with `React.lazy`. Main bundle fell from 419 KB to 318 KB (127 KB to 99 KB gzipped); the analyzer became a separate 104 KB chunk.
+- Re-ran the deployed audit: `/` 91, `/analyze` 95, report 87 and 88 on two runs. Accessibility, Best Practices and SEO were 100 on every route.
+- Re-ran the browser path on the deployed URL: fallback intake → review → apply → calculate → a two-line report; a valid lead saved with `emailSent: false`; a corrupted `d` link rendered the noindex missing-report page.
 
 ### What broke or surprised me
 
-- TBD
+- `NODE_ENV=production` silently turns `npm ci` into a production-only install. Render sets it before the build, so Vite disappeared. The fix belongs in the build command, not in a fake dependency change.
+- Deployed Performance was bimodal before the split (84 and 96) even though TTFB was stable. The differentiator was total blocking time, which points at the free instance's CPU rather than the network.
+- The free instance spins down after inactivity; the first request can take ~50 seconds. That is a hosting tradeoff, not a code regression.
+- Without Supabase and Resend keys, the deployed lead endpoint writes to an ephemeral JSONL file and returns `emailSent: false`. The code path is real and tested; the production credentials are not configured yet. This is the main remaining gap before treating deployed leads as durable.
 
 ### Verification
 
-- TBD (commands, URLs, screenshots)
+```text
+npm run lint       → pass
+npm run typecheck  → pass
+npm test           → 27 passed
+npm run build      → pass (318 KB main, 104 KB lazy analyzer)
+GitHub Actions     → green on fd8f722
+GET  https://billfold-5lop.onrender.com/api/health → 200, ai=fallback, database=local-jsonl, email=disabled
+GET  /                                            → 200, canonical + og:url on the onrender.com origin
+GET  /r/sample?d=…                                → 200, report-specific og:title, og:image, canonical
+POST /api/leads                                   → 201, emailConfigured=false
+Lighthouse mobile  → / 91, /analyze 95, report 87 and 88; a11y/bp/seo 100 everywhere
+Browser flow       → fallback intake → 2 lines → report; valid lead saved; corrupt link shows missing-report page
+```
 
 ### Next
 
-- TBD
+- Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `RESEND_FROM` in Render so leads persist and email actually sends.
+- Run real customer conversations; the template is still empty.
+- Continue the build log on real days 3–6 instead of inventing history.
 
 ---
 
@@ -226,11 +248,11 @@ TBD
 
 ### Submission checklist
 
-- [ ] Public GitHub repo
-- [ ] Deployed URL reachable in incognito
-- [ ] All 14 required files at repo root
+- [x] Public GitHub repo
+- [x] Deployed URL reachable in incognito
+- [x] All 14 required files at repo root
 - [ ] `BUILD_LOG.md` has six real dated entries
 - [ ] Commits on at least five distinct calendar days
-- [ ] Lighthouse mobile 85/90/90
+- [x] Lighthouse mobile 85/90/90
 - [ ] `CUSTOMER_CONVERSATIONS.md` contains real conversations only
-- [ ] No secrets committed
+- [x] No secrets committed

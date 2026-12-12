@@ -4,7 +4,7 @@
 
 Billfold is a free LLM cost optimizer built for the Meterline Web Development Intern assignment. You describe a workload in plain English or enter the numbers manually. Billfold finds the cheapest model that still clears the quality bar you choose, then applies caching, batch pricing, smart routing and committed capacity **once each, in a fixed order** — so the savings are defensible rather than stacked.
 
-Live app: **add your deployed URL before submitting** (see [Deployment](#deployment)).
+Live app: **<https://billfold-5lop.onrender.com>** (free Render instance; the first request after idle can take ~50 seconds to wake)
 Repository: <https://github.com/RishiDevrana123/billfold>
 
 ![Billfold landing page](docs/screenshots/landing.png)
@@ -37,7 +37,7 @@ The four discount levers sum exactly to `current cost − optimised cost`. A tes
 | Public report | Stateless shareable URL (`/r/:id?d=…`), server-injected Open Graph/Twitter cards, dynamic 1200×630 PNG through Satori |
 | Automated tests | 27 tests in `tests/`; 13 cover the cost engine including the no-double-count invariant; 5 cover LLM output validation |
 | CI | `.github/workflows/ci.yml` runs lint, JSDoc type-check, tests and a production build |
-| Lighthouse | Local mobile audit of `/`, `/analyze` and a real report: 99 Performance, 100 Accessibility, 100 Best Practices, 100 SEO on all three. Deployed re-run still required; see [TESTS.md](TESTS.md#lighthouse) |
+| Lighthouse | Deployed mobile audit on 12 Dec 2026: **91** Performance on `/`, **95** on `/analyze`, **87–88** on a real report (two runs), with **100** Accessibility, Best Practices and SEO everywhere. Details in [TESTS.md](TESTS.md#lighthouse) |
 
 ### Screens
 
@@ -54,7 +54,7 @@ The four discount levers sum exactly to `current cost − optimised cost`. A tes
 - **Storage:** Supabase Postgres (named as an accepted backend in the brief), with a local JSONL fallback for zero-config development
 - **Email:** Resend transactional API
 - **OG images:** Satori + `@resvg/resvg-js`, self-hosted Inter fonts
-- **Validation:** Zod schemas shared by the form, the URL codec and the LLM intake
+- **Validation:** Zod schemas shared by the form, LLM intake and lead API; a small dependency-free validator decodes share links so the public report does not ship Zod
 - **Tests:** Vitest
 - **No Next.js. No TypeScript implementation files.** The brief lists React, Vue, Svelte, Solid, vanilla and Next.js as allowed frontends and says TypeScript is “strongly preferred” but permits JavaScript with an explanation. The explanation is in [ARCHITECTURE.md](ARCHITECTURE.md#why-plain-javascript).
 
@@ -142,6 +142,7 @@ Test coverage is described in [TESTS.md](TESTS.md). The most important test is:
 │   ├── tiers.js               Quality bands, task minimums, overrides
 │   ├── engine.js              Deterministic waterfall + routing + options
 │   ├── schema.js              Zod schemas for form, LLM output, leads
+│   ├── report-schema.js       Dependency-free decoder for share-link lines
 │   ├── report.js              Base64URL report codec + share paths
 │   ├── presets.js             Sample workloads
 │   └── taxonomy.js            Providers, tasks, quality labels
@@ -184,7 +185,9 @@ The app is a single Node service. A `render.yaml` is included.
 7. If using Supabase, run `supabase/schema.sql` first.
 8. Open the deployed URL, run a report, copy the share link, and verify the OG preview in a social-card debugger.
 
-**Before submission, add the live URL at the top of this file.** The repository URL is already set; the deployed URL is still intentionally blank rather than invented.
+Deployed at **<https://billfold-5lop.onrender.com>** on 12 December 2026. `APP_URL` is set in `render.yaml`, so canonical links and OG tags resolve to the deployed origin. The free instance spins down after inactivity; the first request can take ~50 seconds. Upgrade to `starter` in `render.yaml` to avoid cold starts.
+
+For persistent leads and real email, add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY` and `RESEND_FROM` in the Render dashboard. Without them the deployed instance still accepts leads but stores them in an ephemeral JSONL file and returns `emailSent: false`.
 
 ---
 

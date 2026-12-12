@@ -102,10 +102,10 @@ Direct, numerate, lightly dry. Receipts, not revolution. No “10x your AI ROI�
 
 ### Week 0 — before the link is public
 
-- Deploy the app and verify Lighthouse and OG cards.
-- Run 5 real reports on public-ish workloads: a support bot, a RAG app, an agent, a classifier, a coding assistant.
-- Ask two engineers to run their own workload and watch where they hesitate.
-- Fix the top three comprehension failures before any promotion.
+- [x] Deploy the app and verify Lighthouse and OG cards. _Live at <https://billfold-5lop.onrender.com>._
+- [ ] Run 5 real reports on public-ish workloads: a support bot, a RAG app, an agent, a classifier, a coding assistant.
+- [ ] Ask two engineers to run their own workload and watch where they hesitate.
+- [ ] Fix the top three comprehension failures before any promotion.
 
 ### Week 1 — first 20 reports
 

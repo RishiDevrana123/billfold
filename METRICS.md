@@ -105,7 +105,7 @@ These are starting targets for the first four weeks after launch. They are guess
 | Report decode errors | < 1% of views | Check codec versioning and link truncation |
 | Lead failure rate | < 2% | Check Supabase/Resend configuration |
 | Error rate (5xx) | < 1% | Roll back the last deploy |
-| Lighthouse Performance (mobile) | ≥ 85 | Code-split the report route |
+| Lighthouse Performance (mobile) | ≥ 85 | Split below-the-fold report sections; keep the analyzer lazy |
 
 ---
 
@@ -165,7 +165,7 @@ If analytics is added:
 Until this exists, the only real numbers are:
 
 - tests passing (27),
-- Lighthouse scores (to be recorded after deployment),
+- Lighthouse scores (deployed: 91 landing, 95 analyzer, 87–88 report; 100 accessibility/Best Practices/SEO),
 - LLM spend in `data/llm-spend.json`,
 - lead rows in Supabase or `data/leads.jsonl`.
 

@@ -1,6 +1,6 @@
 # RETRO
 
-A retrospective on the real build session of **11 December 2026**. No invented usage numbers or customer quotes.
+A retrospective on the real work of **11–12 December 2026**. No invented usage numbers or customer quotes.
 
 ---
 
@@ -37,7 +37,7 @@ The receipt metaphor is not decoration. It explains the product: line items, a r
 
 ### The build history cannot be manufactured
 
-The brief wants six dated log entries and commits on five distinct days. The app was built in one day. I chose to ship an honest log with one real entry and visible placeholders rather than fabricate a week of work. That means **the submission is not yet compliant on history** until the builder does real sessions. This is the biggest gap.
+The brief wants six dated log entries and commits on five distinct days. The app was built in one day and deployed on the next. I chose to ship an honest log with two real entries and visible placeholders rather than fabricate a week of work. That means **the submission is not yet compliant on history** until the builder does four more real sessions. This is the biggest gap.
 
 ### Customer conversations are still empty
 
@@ -92,7 +92,7 @@ Stateless links avoid a database and login, but a three-line workload produces a
 
 | Day | Work |
 | --- | --- |
-| 12 Dec | Deploy to Render; run Lighthouse; fix contrast/performance; first real build-log entry |
+| 12 Dec | **Done:** deployed to Render, fixed the production build, ran Lighthouse, split the analyzer/report bundles, wrote real build-log Entry 2 |
 | 13 Dec | Run two real customer conversations; log them verbatim with permission |
 | 14 Dec | Fix the top usability finding from those conversations; add routing toggle |
 | 15 Dec | Add a second real conversation; test lead email end-to-end with Resend |
@@ -108,6 +108,6 @@ Stateless links avoid a database and login, but a three-line workload produces a
 | Cost engine correctness | High | Pure functions, 27 tests, explicit invariant |
 | AI intake robustness | High | Strict schema + same validator + manual fallback |
 | Abuse protection | Medium-high | Per-IP + daily cap, but single-process |
-| Deployment readiness | Medium | Build and server verified locally; not yet deployed |
+| Deployment readiness | High | Live on Render; health, reports, OG tags, leads and Lighthouse verified on the deployed origin |
 | Product-market fit | Low | No real customer conversations yet |
-| Submission compliance | Medium | Code and docs complete; history, deployment, Lighthouse and interviews pending |
+| Submission compliance | Medium | Code, docs, repo, deployment and Lighthouse complete; four build-log entries, four more calendar days and interviews still pending |

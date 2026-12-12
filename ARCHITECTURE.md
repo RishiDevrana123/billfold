@@ -207,6 +207,7 @@ Properties:
 
 - No login, no server-side report row, no expiry.
 - The payload is validated on every decode. A corrupt or oversized link renders a friendly “receipt didn’t survive the trip” page, not a crash.
+- The share-link decoder (`shared/report-schema.js`) is dependency-free so Zod stays in the analyzer/API bundle instead of the public report bundle.
 - The payload contains only workload inputs. It never contains email, company, role or spend band.
 - The report page computes the cost in the browser with the same engine as the preview.
 - The server decodes the same `d` on `/r/:id` to inject OG/Twitter tags. A crawler therefore sees the actual savings headline and a dynamic OG image.

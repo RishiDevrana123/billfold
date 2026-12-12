@@ -1,6 +1,6 @@
 # DEVLOG
 
-A chronological log of the engineering session on **11 December 2026**. This is the day the repo was built. It is deliberately not backdated; [BUILD_LOG.md](BUILD_LOG.md) explains what still needs real sessions before submission.
+A chronological log of the engineering work on **11–12 December 2026**. The original build session is 11 December; deployment and the report-bundle optimisation are 12 December. Nothing is backdated; [BUILD_LOG.md](BUILD_LOG.md) explains what still needs real sessions before submission.
 
 ---
 
@@ -158,9 +158,17 @@ Also found duplicate OG tags: `injectMeta` added report tags but did not remove 
 Wrote all required root documents. Two constraints shaped them:
 
 1. **Customer conversations must be real.** No interviews were conducted in this build session. `CUSTOMER_CONVERSATIONS.md` is a template with a clear “no entries yet” statement. Inventing quotes would be worse than admitting the gap.
-2. **The build log must be real.** `BUILD_LOG.md` has one fully written entry for 11 December and placeholders for the remaining sessions. The assignment asks for six dated entries and commits on five distinct days; those cannot be manufactured in one day. The README and BUILD_LOG tell the builder exactly what to fill before submission.
+2. **The build log must be real.** `BUILD_LOG.md` has fully written entries for 11 and 12 December and placeholders for the remaining sessions. The assignment asks for six dated entries and commits on five distinct days; those cannot be manufactured in two days. The README and BUILD_LOG tell the builder exactly what to fill before submission.
 
-The engineering work is complete and testable. The submission still needs a real deployment, a public repo, Lighthouse numbers from that deployment, customer conversations and the remaining dated build sessions.
+The engineering work is complete and testable. The submission still needs customer conversations and the remaining dated build sessions.
+
+---
+
+## 12 December — deployed and tightened
+
+The app is live at <https://billfold-5lop.onrender.com>. The first Render build failed because `NODE_ENV=production` skipped devDependencies, so the build command now uses `npm ci --include=dev`. Deployed Lighthouse exposed a 614 ms long task on the report route, so I removed Zod from the share-link decoder (`shared/report-schema.js`) and lazy-loaded the analyzer. Main JS dropped from 419 KB to 318 KB and the report now measures 87–88 Performance on the free instance, with 100 Accessibility, Best Practices and SEO.
+
+Still open: the deployed instance has no Supabase or Resend keys, so leads land in an ephemeral JSONL file and email is disabled. That is a credential gap, not a code path that was skipped.
 
 ---
 

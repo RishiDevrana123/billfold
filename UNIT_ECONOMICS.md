@@ -107,7 +107,7 @@ The app is a single Node process plus static files.
 
 | Host | Plan | Monthly | Notes |
 | --- | --- | ---: | --- |
-| Render | Starter web service | ~$7 | Always-on, 512 MB. Free tier sleeps and is unsuitable for a submission link that must be reachable. |
+| Render | Starter web service | ~$7 | Always-on, 512 MB. The current assignment deployment uses the free tier (spins down after inactivity); Starter is the recommended production plan for a link that must answer immediately. |
 | Fly.io | shared-cpu-1x, 256 MB | ~$2–$5 | Requires a Dockerfile or buildpack. |
 | Railway | Hobby | ~$5 + usage | Simple Node deploy. |
 | Vercel | Serverless functions | $0–$20 | The Express app needs adaptation to a serverless handler. Not the current target. |
@@ -174,7 +174,7 @@ These are starting hypotheses, not validated conversion data. See [CUSTOMER_CONV
 | --- | --- | --- |
 | AI intake abuse | LLM spend hits the cap daily | Per-IP limit, $1 default, hard $5 clamp, manual fallback |
 | AI parse cost rises | Cost per report rises | Token caps; switch model; the manual path is free |
-| Render free tier sleeps | Submission link feels broken | Paid $7 instance for the submission |
+| Render free tier sleeps | Submission link feels broken | Current free deployment can cold-start in ~50 s; upgrade to the $7 Starter plan for always-on |
 | Supabase free-tier pause | Leads fail | Local JSONL fallback; report links are stateless |
 | OG render spikes | CPU contention | Public CDN cache; consider pre-rendering common cards |
 | Report links get very long | Email/Slack truncation | Short-link table in v2 |

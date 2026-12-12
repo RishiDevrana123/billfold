@@ -115,6 +115,8 @@ Substitute and the intermediate terms cancel. The test asserts this numerically 
 Run against the deployed URL in a private window.
 
 > **Local pass, 11 December 2026.** The following were exercised against `http://localhost:8787` in Chromium: the landing sample-report link, the fallback intake → review → apply → calculate flow, a corrupted `d` link, a valid lead with no email provider configured, the honeypot, and an invalid email. Boxes are ticked only where the flow was actually observed; everything else is still for the deployed URL.
+>
+> **Deployed pass, 12 December 2026.** Re-ran the core path against <https://billfold-5lop.onrender.com>: landing sample report, fallback intake → review → apply → calculate → two-line report, a valid lead (`deployed-e2e@example.com`), and a corrupted link (noindex missing-report page). Server-side OG title, `og:url`, `og:image` and canonical were checked at the deployed origin. Deployed email is disabled because no Resend key is configured.
 
 ### Landing
 
@@ -180,22 +182,25 @@ Run against the deployed URL in a private window.
 
 ## Lighthouse
 
-Run on **11 December 2026** against the local production build (`npm run build && npm start`) on `http://localhost:8787/`, using Lighthouse 12 with mobile form factor and mobile screen emulation. All three public routes were audited.
+Deployed audit on **12 December 2026** against **<https://billfold-5lop.onrender.com>**, using Lighthouse 12 with mobile form factor, mobile screen emulation and simulated throttling. The report route was audited twice because the free Render instance has variable CPU and cold-start behaviour.
 
 | Route | Performance | Accessibility | Best Practices | SEO |
 | --- | --- | --- | --- | --- |
-| `/` (landing) | **99** | **100** | **100** | **100** |
-| `/analyze` | **99** | **100** | **100** | **100** |
-| `/r/:id?d=…` (report) | **99** | **100** | **100** | **100** |
+| `/` (landing) | **91** | **100** | **100** | **100** |
+| `/analyze` | **95** | **100** | **100** | **100** |
+| `/r/:id?d=…` (report), run 1 | **87** | **100** | **100** | **100** |
+| `/r/:id?d=…` (report), run 2 | **88** | **100** | **100** | **100** |
 
-Targets: Performance ≥ 85, Accessibility ≥ 90, Best Practices ≥ 90. All pass with margin.
+Targets: Performance ≥ 85, Accessibility ≥ 90, Best Practices ≥ 90. All pass.
 
-A deployed re-run is still required, because network latency and host cold starts can lower Performance. Record the deployed numbers here and in `BUILD_LOG.md` before submitting.
+The report is the tightest target: total blocking time is roughly 470–490 ms on the free instance. To protect it, the analyzer is lazy-loaded and the share-link decoder no longer imports Zod. That reduced the main bundle from 419 KB to 318 KB (127 KB to 99 KB gzipped) and moved the 104 KB analyzer chunk behind `/analyze`.
+
+For history: the local production build (`npm run build && npm start`) scored 99/100/100/100 on all three routes on 11 December 2026. After the bundle split, repeated local report runs scored 93; local numbers move with machine load, so the deployed table above is the one to trust.
 
 Command:
 
 ```bash
-npx lighthouse https://YOUR-DEPLOYED-URL \
+npx lighthouse https://billfold-5lop.onrender.com \
   --only-categories=performance,accessibility,best-practices,seo \
   --form-factor=mobile \
   --screenEmulation.mobile \
@@ -226,9 +231,9 @@ npx lighthouse http://localhost:8787/ \
 
 If Performance is below 85, the first suspects are:
 
-1. The 418 KB JS bundle (126 KB gzip). Code-split the report page and landing page with `React.lazy`.
-2. Render cold start / free-tier network. Measure warm runs.
-3. Font loading — the app currently uses system fonts, not the TTF files, so this should not be an issue.
+1. The 318 KB main bundle (99 KB gzip). The analyzer is already a separate 104 KB chunk; the next step would be splitting the report into below-the-fold dynamic sections.
+2. Render cold start / free-tier CPU. Measure warm runs and compare; the report route is consistently the slowest.
+3. Font loading — the app uses system fonts, so this should not be an issue.
 4. Images — only the SVG favicon; screenshots are documentation only.
 
 If Accessibility is below 90:
