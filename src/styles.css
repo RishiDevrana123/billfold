@@ -1265,6 +1265,15 @@ h4 {
   padding-bottom: 80px;
 }
 
+.page-loading {
+  min-height: 55vh;
+  padding-top: 64px;
+}
+
+.page-loading p {
+  margin: 6px 0;
+}
+
 .page-top {
   padding-top: 38px;
 }
