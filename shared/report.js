@@ -1,4 +1,4 @@
-import { parseLines } from "./schema.js";
+import { parseReportLines } from "./report-schema.js";
 
 const MAX_ENCODED_LENGTH = 12_000;
 
@@ -27,7 +27,7 @@ export function decodeBase64Url(value) {
  * @returns {string}
  */
 export function encodeReport(lines, generatedAt = new Date().toISOString()) {
-  const payload = { v: 1, t: generatedAt, lines: parseLines(lines) };
+  const payload = { v: 1, t: generatedAt, lines: parseReportLines(lines) };
   const encoded = encodeBase64Url(JSON.stringify(payload));
   if (encoded.length > MAX_ENCODED_LENGTH) {
     throw new Error("This workload is too large to put in a shareable link. Remove a line and try again.");
@@ -47,7 +47,7 @@ export function decodeReport(encoded) {
     throw new Error("This report link is not a valid Billfold report.");
   }
   return {
-    lines: parseLines(payload.lines),
+    lines: parseReportLines(payload.lines),
     generatedAt: typeof payload.t === "string" ? payload.t : new Date().toISOString(),
   };
 }
