@@ -22,10 +22,12 @@ services:
         value: "1"
       - key: OPENAI_API_KEY
         sync: false
+      # Any OpenAI-compatible endpoint works. The live demo uses Gemini's
+      # OpenAI-compatible API because its free tier costs $0 to run.
       - key: OPENAI_BASE_URL
-        value: https://api.openai.com/v1
+        value: https://generativelanguage.googleapis.com/v1beta/openai
       - key: INTAKE_MODEL
-        value: gpt-6-luna
+        value: gemini-3.5-flash
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
