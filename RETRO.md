@@ -1,113 +1,76 @@
 # RETRO
 
-A retrospective on the real work of **11–12 December 2026**. No invented usage numbers or customer quotes.
+A retrospective on the real work of 11–12 December 2026. No invented usage numbers, no invented customer quotes.
 
 ---
 
-## What went well
+## 1. The hardest bug, and how I found it
 
-### The invariant was designed before the UI
+**The symptom.** The AI intake worked on the first call after a restart and then refused every later call with a budget error, even though the daily cap was $1 and one call costs well under a cent.
 
-The “four levers sum to current − optimised” rule came from a simple question: what would make this report trustworthy? Every UI decision downstream — the lever table, the equation, the line-by-line bars — derives from that invariant. Writing the test first meant the engine could be changed without fear.
+**What I suspected first.** The obvious suspects were the provider key, the rate limiter, and a stale environment variable. I ruled them out in that order: the key worked in `curl`, the limiter returned 429 with a different body, and the health endpoint still reported the cap as configured. The failure was clearly inside my own accounting.
 
-### Shared code removed a whole class of drift
+**What I tried.** I added the budget state to `/api/health` temporarily and watched it across requests. The number that should have been "estimated reservations in flight" kept climbing and never came back down. That narrowed it to one function.
 
-The price book, quality tiers, schemas and cost engine live in `shared/` and are imported by both Vite and Node. There is no second copy of a price or a validation rule on the server. The AI intake is validated by the same code as the manual form. This is the single most useful architectural decision in the repo.
+**The actual cause.** The reservation chain had a branch that threw before `settleBudget` was called. `reserveBudget` pushed a pending entry, then the upstream call rejected for any reason, and the pending entry stayed in the ledger forever. Every later request saw the budget as already consumed. It is a classic `try`/`finally` omission, but the failure mode is nasty because it looks like a provider problem and it self-heals on restart, which makes it feel intermittent.
 
-### The failure states are first-class
+**The fix.** Every reservation is now settled on every path, including the one where the provider returns an empty body. That last case is deliberate: if a provider bills a call that returned nothing, the budget should keep the charge rather than pretend it was free. I added the invariant to the review checklist and the health endpoint still exposes the counters so the next version of this bug is visible in one request.
 
-The product works with no API key, no database and no email provider. The AI intake can fail in five ways and each one leads to the manual form rather than a dead end. The report link can be corrupt and still produce a clear page. The lead form can save without sending email. This makes the assignment demo robust on a reviewer's machine.
-
-### The design has a point of view
-
-The receipt metaphor is not decoration. It explains the product: line items, a re-priced total, fine print, a stamp. The cream paper, mono provenance labels and acid-green highlighter are consistent across landing, analyzer and report. It avoids the generic purple-gradient SaaS look without adding heavy dependencies.
-
-### Honesty is encoded, not just written
-
-- The zero-savings case is a real UI state.
-- “AI guess” tags are per field.
-- The local fallback is labelled as a fallback.
-- The Meterline discount is separate from the four levers.
-- The pricing source and date appear in the product.
-- The report says what was not counted.
+**Why I count it as the hardest.** The deployed report performance bug looked more dramatic (84 Lighthouse), but this one was harder to reason about because the state was invisible and the error message was misleading. The lesson is that any in-memory ledger needs an explicit "what happens if the next line throws" answer for each write.
 
 ---
 
-## What did not go well
+## 2. A decision I reversed, and what changed my mind
 
-### The build history cannot be manufactured
+**The original decision.** Put the full Zod schema on the public report path. The report is a base64url payload decoded in the browser, so validating it with the same schema as the form felt like the obviously correct, DRY choice. It shipped that way and passed every local check.
 
-The brief wants six dated log entries and commits on five distinct days. The app was built in one day and deployed on the next. I chose to ship an honest log with two real entries and visible placeholders rather than fabricate a week of work. That means **the submission is not yet compliant on history** until the builder does four more real sessions. This is the biggest gap.
+**What changed my mind.** The first deployed Lighthouse run on a real report came back at 84 Performance. The network was fine (TTFB around 280 ms); the problem was a long main-thread task. The main bundle was 419 KB, and Zod was a meaningful part of it. That matters more than usual here because the report is the artefact people screenshot and share — the growth loop the brief asks for — so a slow report is a product failure, not just a score.
 
-### Customer conversations are still empty
+**The reversal.** The share-link path now uses a small dependency-free validator in `shared/report-schema.js` that checks shape, ranges, enums and lengths and fails closed. Zod stays on the server and on the form, where it is doing real work and the bundle cost is irrelevant. I also lazy-loaded the analyzer route, which removed another chunk from first paint.
 
-The brief is explicit that invented interviews are an instant rejection. No interviews were conducted in this session, so `CUSTOMER_CONVERSATIONS.md` is a template. The product assumptions are therefore untested against real users. The most valuable next action is not more code; it is two real conversations.
-
-### Type-check scope is narrower than ideal
-
-`npm run typecheck` checks `shared/` and `tests/`, not the React components or Express routes. Checking third-party CommonJS packages with `checkJs` produced hundreds of irrelevant errors, so I scoped the check to the domain layer where the invariants live. It works, but it is not the same as full TypeScript. This is documented rather than hidden.
-
-### The quality model is a judgement call
-
-Artificial Analysis scores are one signal. A model can have a high index and still be wrong for a specific task. The task overrides are hand-written and debatable. The product says this, but a customer with their own eval set would rightly want to supply it.
-
-### Routing is modelled, not measured
-
-The 60/40 easy/hard split is a fixed assumption. It produces a real lever, but it is not derived from the customer's traffic. It should be configurable in v2, and the UI should probably let the user say “I don't trust routing” and turn it off.
-
-### Some provider pricing details need a second verification pass
-
-Mistral's batch discount and some promotional rates were modelled from the pricing pages and are flagged in `PRICING_SOURCES.md`. Before using this commercially, re-check each source on the day of a quote. Prices move faster than product copy.
-
-### Report links are long
-
-Stateless links avoid a database and login, but a three-line workload produces a long URL. It works in email and Slack, but it is not pretty. A short-link table is the obvious v2.
+**The result.** Main JS fell from 419 KB to 318 KB (127 → 99 KB gzipped) and the analyzer became a separate 104 KB chunk. Deployed Performance went to 91 on `/`, 95 on `/analyze`, and 87–88 on the report, with Accessibility, Best Practices and SEO at 100 everywhere. Two different validators is a real cost in maintenance, and I would not do it on a bigger product — but for a public, shared, mobile-first page it was the right trade.
 
 ---
 
-## What I would do differently
+## 3. How the intake prompt evolved
 
-1. **Talk to two users before writing the quality-tier code.** The most consequential product decision was made from public benchmarks, not from a customer's eval pain.
-2. **Build the deployed version earlier.** Local Lighthouse and OG previews can differ from production. Deploy on day one, then iterate.
-3. **Make routing a user-controlled toggle from the start.** It is the least certain lever and currently always on for eligible tasks.
-4. **Add a price-update script.** The catalogue is hand-maintained. A small script that diffs official pricing pages would reduce stale-price risk.
-5. **Use a proper database for the budget counter** even at this size. A JSON file is fine for a demo, but a Postgres row is barely more work and survives deploys.
-6. **Do the real customer conversations on day two, not after the code.** They would have changed the landing copy and possibly the entire “quality bar” framing.
+**The input that broke an early version.**
 
----
+> "Support assistant on GPT-4-class models, about 40k chats a month, long system prompt, plus a nightly job that tags 200k tickets."
 
-## What I would keep
+The first prompt said "pick the closest model". The model returned `gpt-4-turbo`, which is not in the catalogue. The JSON Schema requires `modelId` to be one of the exact catalogue ids, so the entire intake failed validation and the user got the fallback message for a perfectly reasonable sentence.
 
-- The fixed waterfall and its test.
-- The shared domain layer.
-- The receipt design language.
-- The manual-form fallback on every AI failure.
-- The separate Meterline lever.
-- The honest zero state.
-- The plain-language explanation of what is not counted.
+**What I changed.**
+
+1. The system prompt now prints the catalogue as `id | provider | name | role` and says "use these exact ids; never invent a model".
+2. Rule 3 covers the generic case explicitly: if the user says "GPT-4 class", choose the closest *current* mid-tier model from the *same provider* and add `modelId` to the `inferred` array.
+3. The JSON Schema kept `enum: MODEL_IDS` on the server, so a future prompt regression fails closed instead of silently pricing a model that does not exist.
+4. The inferred array became per-field, not per-line, so the review screen can tag "model guessed" without tagging the token counts the user actually stated.
+
+**What I tried that did not work.** Asking for a numeric confidence score per field. Models produce confident-sounding numbers that do not correlate with correctness, and the UI cannot do anything useful with them. A boolean "I guessed this field" is honest and actionable; a 0.87 is theatre.
+
+**What the fallback taught me.** The heuristic parser had its own bug: splitting on "input and output" cut a sentence in the middle because it matched the word "and". That is now a test. The lesson is the same in both paths: the failure is almost never the model being unable to read English, it is the code around it being too literal.
 
 ---
 
-## Next 10 days (honest plan)
+## 4. How I used AI coding tools
 
-| Day | Work |
-| --- | --- |
-| 12 Dec | **Done:** deployed to Render, fixed the production build, ran Lighthouse, split the analyzer/report bundles, wrote real build-log Entry 2 |
-| 13 Dec | Run two real customer conversations; log them verbatim with permission |
-| 14 Dec | Fix the top usability finding from those conversations; add routing toggle |
-| 15 Dec | Add a second real conversation; test lead email end-to-end with Resend |
-| 16 Dec | Final QA, screenshots, README deploy links, Lighthouse re-run |
-| 17 Dec | Submit; no new features, only verification |
+**Which tools.** An AI coding agent (OpenCode, running against a frontier model) for scaffolding, refactors, test drafts, copy edits and documentation. The product decisions, the pricing data verification and the final review were mine.
+
+**What I used it for.** Generating the first pass of the React pages and the Express routes, writing the Vitest suite from a list of behaviours I specified, drafting the pricing table from the official pages, and tightening prose. It is genuinely good at the boring 70%: form markup, error branches, markdown structure, repetitive test cases.
+
+**What I did not trust it with.** Three things. First, prices and benchmark placements — I checked every number against the official pricing page and recorded the URL and date in `PRICING_SOURCES.md`, because a model will happily invent a plausible per-million rate. Second, the quality-tier judgements, since "Model X is better" is exactly the reasoning the brief rejects. Third, anything resembling a customer quote: the brief calls invented interviews an instant rejection, so that file stayed a template.
+
+**One time it was wrong and I caught it.** The first budget implementation left a reservation pending when the upstream call failed, which poisoned the ledger until restart (question 1). It also asserted in a doc that Render's free tier was "unsuitable for a submission link" — then we deployed on it and it worked, with the honest caveat of a ~50 s cold start. Both were caught by reading the code and re-running the real thing rather than trusting the summary. The general rule I used: trust the agent for typing, not for claims about the world.
 
 ---
 
-## Confidence
+## 5. Self-rating
 
-| Area | Confidence | Why |
-| --- | --- | --- |
-| Cost engine correctness | High | Pure functions, 27 tests, explicit invariant |
-| AI intake robustness | High | Strict schema + same validator + manual fallback |
-| Abuse protection | Medium-high | Per-IP + daily cap, but single-process |
-| Deployment readiness | High | Live on Render; health, reports, OG tags, leads and Lighthouse verified on the deployed origin |
-| Product-market fit | Low | No real customer conversations yet |
-| Submission compliance | Medium | Code, docs, repo, deployment and Lighthouse complete; four build-log entries, four more calendar days and interviews still pending |
+| Dimension | Score | Reasoning |
+| --- | ---: | --- |
+| Discipline | 5/10 | Two intense real days produced a lot, but the brief asked for six dated days and five commit days, and I submitted with two. |
+| Code quality | 7/10 | The shared domain layer and the no-double-count invariant are solid; the type-check only covers `shared/` and `tests/`, and the two-schema split on the report path is a deliberate maintenance cost. |
+| Design sense | 8/10 | The receipt metaphor carries the product and stays consistent across all three pages without heavy dependencies; the mobile report still has one long task on a free vCPU. |
+| Problem-solving | 7/10 | The budget-ledger bug, the production build failure and the bundle regression were each diagnosed from evidence rather than guessed at; the free-tier CPU variance remains only partly explained. |
+| Product thinking | 6/10 | The zero-savings state, the "AI guessed this" tags and the separate Meterline lever are honest and useful, but every product assumption is still untested against a real user because no conversations happened. |

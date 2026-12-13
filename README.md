@@ -29,7 +29,7 @@ The four discount levers sum exactly to `current cost − optimised cost`. A tes
 
 | Requirement | Implementation |
 | --- | --- |
-| Workload input, 6+ providers, flagship/mid/small models | 20 models across OpenAI, Anthropic, Google, Mistral, DeepSeek and Groq; multiple lines (up to 8); every workload field; `localStorage` persistence |
+| Workload input, 6+ providers, flagship/mid/small models | 21 models across OpenAI, Anthropic, Google, Mistral, DeepSeek and Groq; multiple lines (up to 8); every workload field; `localStorage` persistence |
 | Plain-English intake | `POST /api/intake` → structured JSON → Zod validation → review panel with per-field “AI guess” tags; local labelled fallback when no LLM key is configured |
 | Deterministic cost engine | `shared/engine.js` — no LLM calls, no randomness, fixed waterfall, quality-tier gating, provider-specific cache/batch rules |
 | Results page | Headline annual/monthly numbers, per-line breakdown, top-3 model options, lever chart, Meterline upsell, honest low-savings case |
@@ -44,6 +44,22 @@ The four discount levers sum exactly to `current cost − optimised cost`. A tes
 | Landing | Analyzer | Report |
 | --- | --- | --- |
 | ![Landing](docs/screenshots/landing.png) | ![Analyzer](docs/screenshots/analyzer.png) | ![Report](docs/screenshots/report.png) |
+
+### Demo video
+
+A 49-second walkthrough of the deployed app — landing page, sample report, plain-English intake, live parse, review, deterministic report: **[`docs/billfold-demo.mp4`](docs/billfold-demo.mp4)** (790 KB, no audio).
+
+---
+
+## Decisions
+
+Five trade-offs that shaped the build:
+
+1. **Plain JavaScript + JSDoc instead of TypeScript.** The brief allows JavaScript if the reason is stated, and the reviewer can read the code without a build step. `tsc --checkJs` still type-checks the domain layer in CI, so the invariants are checked even though the implementation is `.js`.
+2. **One shared domain layer, not a server copy.** The price book, quality tiers, schemas and engine live in `shared/` and are imported by both Vite and Node. This removes a whole class of drift (two copies of a price, two validators) at the cost of a slightly larger client bundle.
+3. **Stateless share links instead of stored reports.** Encoding the workload in the URL means no login, no report table and no email or company in the public version. The cost is a long URL and the need for a defensive decoder; the alternative was a privacy and retention burden we did not need.
+4. **Zod off the public report path.** The first version validated share links with the same Zod schema and shipped 419 KB of JS, which showed up as 84 Performance on the deployed report. A small dependency-free validator plus a lazy-loaded analyzer brought it to 318 KB and 87–88 Performance. Two validators is a maintenance cost we accepted because the report is the growth loop.
+5. **A free-tier LLM and a free-tier database.** The live demo runs the AI intake through Gemini's OpenAI-compatible endpoint on the free tier and stores leads in Supabase's free Postgres, with a JSONL fallback and a manual form when either is missing. This keeps the demo at $0 while still exercising the real code paths; the trade-off is a hard daily cap and, on Render, a ~50 s cold start.
 
 ---
 
@@ -96,9 +112,9 @@ Copy `.env.example` to `.env` and fill only what you need.
 
 | Variable | Required | Purpose |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | No | Enables the AI intake. Without it, the labelled fallback is used. |
-| `OPENAI_BASE_URL` | No | OpenAI-compatible base URL. Defaults to `https://api.openai.com/v1`. |
-| `INTAKE_MODEL` | No | Defaults to `gpt-6-luna`. |
+| `OPENAI_API_KEY` | No | Enables the AI intake. Any OpenAI-compatible provider works. Without it, the labelled fallback is used. |
+| `OPENAI_BASE_URL` | No | OpenAI-compatible base URL. Defaults to `https://api.openai.com/v1`; the live demo uses Gemini's free tier at `https://generativelanguage.googleapis.com/v1beta/openai`. |
+| `INTAKE_MODEL` | No | Defaults to `gpt-6-luna`; the live demo uses `gemini-3.5-flash` (free tier, $0 per call). |
 | `LLM_DAILY_CAP_USD` | No | Defaults to **$1**. Hard-clamped to **$5** in code. |
 | `LLM_MAX_OUTPUT_TOKENS` | No | Defaults to 1200. |
 | `SUPABASE_URL` | No | Enables Postgres lead storage. |

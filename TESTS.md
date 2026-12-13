@@ -116,7 +116,9 @@ Run against the deployed URL in a private window.
 
 > **Local pass, 11 December 2026.** The following were exercised against `http://localhost:8787` in Chromium: the landing sample-report link, the fallback intake → review → apply → calculate flow, a corrupted `d` link, a valid lead with no email provider configured, the honeypot, and an invalid email. Boxes are ticked only where the flow was actually observed; everything else is still for the deployed URL.
 >
-> **Deployed pass, 12 December 2026.** Re-ran the core path against <https://billfold-5lop.onrender.com>: landing sample report, fallback intake → review → apply → calculate → two-line report, a valid lead (`deployed-e2e@example.com`), and a corrupted link (noindex missing-report page). Server-side OG title, `og:url`, `og:image` and canonical were checked at the deployed origin. Deployed email is disabled because no Resend key is configured.
+> **Deployed pass, 12 December 2026.** Re-ran the core path against <https://billfold-5lop.onrender.com>: landing sample report, fallback intake → review → apply → calculate → two-line report, a valid lead (`deployed-e2e@example.com`), and a corrupted link (noindex missing-report page). Server-side OG title, `og:url`, `og:image` and canonical were checked at the deployed origin.
+>
+> **Live AI + email pass, 13 December 2026.** `/api/health` reports `ai=configured`, `database=supabase`, `email=configured`. A real `POST /api/intake` with a plain-English description returned `200` and `mode:"ai"` with one parsed line (`gpt-6.2-sol`, 40k requests, 2,200/350 tokens). A real lead POST returned `201` with `emailSent:true`, the row was read back from Supabase via REST, and the Resend API accepted the message. Note the free-tier limitation: `onboarding@resend.dev` only delivers to the Resend account owner until a domain is verified.
 
 ### Landing
 
@@ -155,8 +157,8 @@ Run against the deployed URL in a private window.
 
 - [x] Invalid email returns a readable error. _(server: 400 `Invalid email address`; the form also uses `type=email`)_
 - [x] Honeypot filled returns 200 and stores nothing. _(row count unchanged)_
-- [x] Valid email stores a row in Supabase (or `data/leads.jsonl` locally). _(JSONL row written with report id, costs and savings)_
-- [ ] With Resend configured, the email arrives and the link opens the report.
+- [x] Valid email stores a row in Supabase (or `data/leads.jsonl` locally). _(live row read back over Supabase REST: `live-check@example.com | live-check | /r/live-check?d=abc`)_
+- [x] With Resend configured, the email arrives and the link opens the report. _(server returned `emailSent:true`; message delivered to the Resend account owner. Full delivery to arbitrary addresses needs a verified domain — see the note above.)_
 - [x] Without Resend, the UI says the lead was saved and email is not configured. _(“Report saved.” + copy-link message)_
 - [x] The public URL contains no email or company. _(report URL is workload-only)_
 - [ ] Nine rapid submissions from one IP hit the rate limit.

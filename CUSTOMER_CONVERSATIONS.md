@@ -1,16 +1,16 @@
 # CUSTOMER CONVERSATIONS
 
-> **Status: no conversations recorded yet.**
+> **Status at submission: 0 conversations.**
 >
-> The brief is explicit that invented interviews are an instant rejection. This file therefore contains **zero fabricated quotes**. It is a working template, a recruitment plan and an interview script. Every entry must come from a real conversation, with the participant's permission and a note on how it was recorded.
+> Three real conversations are required and none were conducted before this submission. The brief is explicit that invented interviews are an instant rejection, so this file contains **zero fabricated quotes, names or spend figures**. Everything below is a recruitment plan, an interview script and a note-taking template — material to run the interviews, not a substitute for them.
 >
-> Do not submit this file with the status line above still saying “no conversations recorded”. Replace it with the real count and the dated entries.
+> This is the honest cost of a two-day build: the product is shipped, the market assumptions are not yet tested. I would rather lose the marks than invent three people.
 
 ---
 
 ## Why this file is empty
 
-The application was built in a single session on **11 December 2026**. No customer conversations were conducted during that session. Writing plausible quotes would be easy and would also be fraud. The honest state is: prototype built, assumptions untested.
+The application was built on **11–12 December 2026**. No customer conversations were conducted in that window. Writing plausible quotes would be easy and would also be fraud. The honest state is: prototype built, assumptions untested.
 
 The three biggest untested assumptions are:
 

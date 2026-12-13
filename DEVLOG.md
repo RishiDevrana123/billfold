@@ -168,7 +168,20 @@ The engineering work is complete and testable. The submission still needs custom
 
 The app is live at <https://billfold-5lop.onrender.com>. The first Render build failed because `NODE_ENV=production` skipped devDependencies, so the build command now uses `npm ci --include=dev`. Deployed Lighthouse exposed a 614 ms long task on the report route, so I removed Zod from the share-link decoder (`shared/report-schema.js`) and lazy-loaded the analyzer. Main JS dropped from 419 KB to 318 KB and the report now measures 87–88 Performance on the free instance, with 100 Accessibility, Best Practices and SEO.
 
-Still open: the deployed instance has no Supabase or Resend keys, so leads land in an ephemeral JSONL file and email is disabled. That is a credential gap, not a code path that was skipped.
+Still open: Resend is not configured, so the deployed app saves the lead and reports `emailSent: false`. That is a credential gap, not a code path that was skipped.
+
+---
+
+## 12 December — live LLM intake and durable leads, at $0
+
+The deployed app could only ever show the fallback badge because the OpenAI account had no credit. Rather than buy credit, I pointed the existing OpenAI-compatible client at **Gemini's OpenAI-compatible endpoint** (`gemini-3.5-flash`, free tier) and changed only `OPENAI_BASE_URL` and `INTAKE_MODEL`. The prompt, schema, validation, timeout and budget code are untouched, so this is a provider swap rather than a demo-only shortcut.
+
+Supabase: created a project, ran `supabase/schema.sql` (the `leads` table with RLS on and no public policies), and set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` on Render. The health endpoint now reports `ai=configured` and `database=supabase`.
+
+One production-only gotcha: Supabase's new `sb_secret_…` keys are rejected when the request has no `User-Agent` ("Forbidden use of secret API key in browser"). Node's `fetch` and curl are fine; a bare PowerShell request is not. Worth remembering before blaming the key.
+
+Also did the submission-compliance pass the brief asked for: rewrote `BUILD_LOG.md` into the exact six-day format, rewrote `RETRO.md` around its five required questions, added a Decisions section and the demo video to the README, and cut GTM / UNIT_ECONOMICS / METRICS back into their word ranges.
+
 
 ---
 
@@ -182,3 +195,15 @@ Still open: the deployed instance has no Supabase or Resend keys, so leads land 
 | In-memory rate limits | Single-instance deployment | Scaling horizontally |
 | Local JSONL fallback | Zero-config development | Production deployment without Supabase |
 | Plain JS + JSDoc type-check | User's requested stack; brief allows it | Team grows and wants compiler-enforced types |
+
+---
+
+## 13 December — email, video, and the honesty pass
+
+Resend was the last stubbed integration. I created an account, generated a server-only key, and set `RESEND_API_KEY` and `RESEND_FROM` on Render. The first live lead came back `201` with `emailSent:true`, and the same row was readable in Supabase — so storage and email are verified together rather than in isolation.
+
+The demo video is a real Playwright capture of the deployed site (49 s, 790 KB H.264), not a slide deck: landing, sample report, a Gemini parse of a plain-English workload, review, then the generated report. Driving the flow end to end found small timing issues that screenshots never showed.
+
+Then the compliance pass: `BUILD_LOG.md` rewritten to the exact six-day format, `RETRO.md` rebuilt around its five required questions, `GTM.md` / `UNIT_ECONOMICS.md` / `METRICS.md` cut back into their word ranges, a Decisions section added to the README, and `CUSTOMER_CONVERSATIONS.md` made to say plainly that zero interviews happened.
+
+One thing I am deliberately not doing: filling the customer conversations with plausible quotes. The brief calls that an instant rejection, and it would also be false. The gap stays visible.
