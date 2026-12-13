@@ -37,7 +37,7 @@ The four discount levers sum exactly to `current cost − optimised cost`. A tes
 | Public report | Stateless shareable URL (`/r/:id?d=…`), server-injected Open Graph/Twitter cards, dynamic 1200×630 PNG through Satori |
 | Automated tests | 27 tests in `tests/`; 13 cover the cost engine including the no-double-count invariant; 5 cover LLM output validation |
 | CI | `.github/workflows/ci.yml` runs lint, JSDoc type-check, tests and a production build |
-| Lighthouse | Deployed mobile audit on 12 Dec 2026: **91** Performance on `/`, **95** on `/analyze`, **87–88** on a real report (two runs), with **100** Accessibility, Best Practices and SEO everywhere. Details in [TESTS.md](TESTS.md#lighthouse) |
+| Lighthouse | Deployed mobile audit on 12 Dec 2026: **91** Performance on `/`, **95** on `/analyze`, **87–88** on a real report (two runs), with **100** Accessibility, Best Practices and SEO everywhere. Warm re-check on 13 Dec: **98** on `/`. Details in [TESTS.md](TESTS.md#lighthouse) |
 
 ### Screens
 

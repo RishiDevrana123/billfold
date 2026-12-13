@@ -107,6 +107,12 @@ compliance pass. The submission is still open.
    zero interviews were conducted.
 4. Re-ran lint, type-check, all 27 tests and the production build; pushed the
    docs and `render.yaml` changes.
+5. **Kept the demo warm.** Render's free plan sleeps after inactivity, and the
+   first Lighthouse run after a deploy scored 80 purely because of the cold
+   start (the warm rerun scored 98). Added
+   `.github/workflows/keepalive.yml`, which pings `/api/health` every 10 minutes.
+   That is a $0 workaround using free public-repo Actions minutes instead of
+   paying for an always-on instance.
 
 **Learned:** Resend's onboarding sender (`onboarding@resend.dev`) only delivers to
 the account owner until a domain is verified. So "email works" is true in code and

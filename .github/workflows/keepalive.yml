@@ -1,0 +1,34 @@
+name: Keep the demo warm
+
+# Render's free plan spins the service down after ~15 minutes of inactivity,
+# and a cold start takes ~50 seconds. That is fine for a demo link but it makes
+# the first Lighthouse run (and the first visitor) look slow. This job pings the
+# health endpoint so the instance stays awake while the submission is reviewed.
+#
+# Public repositories get free standard-runner minutes, and each run costs a few
+# seconds, so this is a $0 workaround rather than an upgrade to a paid plan.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /api/health
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" \
+              --max-time 90 \
+              "https://billfold-5lop.onrender.com/api/health?keepalive=$GITHUB_RUN_ID")
+            echo "attempt $attempt -> HTTP $code"
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "health check did not return 200"
+          exit 1

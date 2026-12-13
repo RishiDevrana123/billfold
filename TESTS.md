@@ -195,6 +195,8 @@ Deployed audit on **12 December 2026** against **<https://billfold-5lop.onrender
 
 Targets: Performance ≥ 85, Accessibility ≥ 90, Best Practices ≥ 90. All pass.
 
+**13 December re-check (warm instance):** landing **98** / 100 / 100 / 100, with FCP and LCP at 1.6 s, TBT 120 ms, CLS 0. The first run immediately after a deploy scored **80** because Render's free instance was still cold-starting; a second warm run scored 98. That variance is the free plan, not the page. To make the reviewer's first run warm, [`.github/workflows/keepalive.yml`](.github/workflows/keepalive.yml) pings `/api/health` every 10 minutes.
+
 The report is the tightest target: total blocking time is roughly 470–490 ms on the free instance. To protect it, the analyzer is lazy-loaded and the share-link decoder no longer imports Zod. That reduced the main bundle from 419 KB to 318 KB (127 KB to 99 KB gzipped) and moved the 104 KB analyzer chunk behind `/analyze`.
 
 For history: the local production build (`npm run build && npm start`) scored 99/100/100/100 on all three routes on 11 December 2026. After the bundle split, repeated local report runs scored 93; local numbers move with machine load, so the deployed table above is the one to trust.
