@@ -90,7 +90,8 @@ compliance pass. The submission is still open.
 
 **Hours worked:** 2
 
-**Shipped today:** Turned on the two integrations that were stubbed on Day 2.
+**Shipped today:** Finished the two things Day 2 left open, then did the compliance
+pass.
 
 1. **Transactional email.** Created a Resend account, generated a server-only API
    key, and set `RESEND_API_KEY` plus `RESEND_FROM` on Render. A real lead POST now
